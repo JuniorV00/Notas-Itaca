@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta de Calificaciones - Colegio</title>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #3b82f6;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-content: center;
+            min-height: 90vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            margin: auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #4b5563;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .result-box {
+            display: none;
+            margin-top: 25px;
+            text-align: left;
+            border-top: 2px solid #f3f4f6;
+            padding-top: 20px;
+        }
+
+        .student-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .grade-item {
+            display: flex;
+            justify-content: space-between;
+            background: #f9fafb;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid var(--secondary-color);
+        }
+
+        .grade-value {
+            font-weight: bold;
+            color: #10b981;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 14px;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="logo">🏫 Plataforma Escolar</div>
+        <div class="subtitle">Consulta de Notas de Forma Privada</div>
+        
+        <div id="login-form">
+            <div class="form-group">
+                <label for="documento">Documento de Identidad</label>
+                <input type="number" id="documento" placeholder="Ej. 10203040">
+            </div>
+            <div class="form-group">
+                <label for="pin">PIN de Seguridad</label>
+                <input type="password" id="pin" placeholder="****">
+            </div>
+            <button onclick="buscarNotas()">Ver Mis Notas</button>
+            <div id="error" class="error-msg">⚠️ Documento o PIN incorrectos. Intenta de nuevo.</div>
+        </div>
+
+        <div id="results" class="result-box">
+            <div id="student-title" class="student-name">Estudiante: Juan Pérez</div>
+            <div id="grades-list">
+                </div>
+            <button onclick="logout()" style="background-color: #6b7280; margin-top: 20px;">Salir / Consultar Otro</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // SIMULACIÓN DE LA BASE DE DATOS (EXCEL)
+    // ==========================================
+    // Aquí es donde irían los datos reales de tus estudiantes y sus notas.
+    const baseDatos = {
+        "estudiantes": [
+            { "documento": "12345", "pin": "2026", "nombre": "Juan Pérez", "grado": "Ciclo III" },
+            { "documento": "67890", "pin": "4321", "nombre": "María López", "grado": "6B" }
+        ],
+        "notas": [
+            { "documento": "12345", "materia": "Matemáticas", "periodo": "Periodo 1", "nota": "4.5" },
+            { "documento": "12345", "materia": "Lenguaje", "periodo": "Periodo 1", "nota": "3.8" },
+            { "documento": "67890", "materia": "Matemáticas", "periodo": "Periodo 1", "nota": "5.0" }
+        ]
+    };
+
+    function buscarNotas() {
+        const docInput = document.getElementById('documento').value;
+        const pinInput = document.getElementById('pin').value;
+        const errorDiv = document.getElementById('error');
+        const loginForm = document.getElementById('login-form');
+        const resultsDiv = document.getElementById('results');
+        const studentTitle = document.getElementById('student-title');
+        const gradesList = document.getElementById('grades-list');
+
+        // Ocultar errores previos
+        errorDiv.style.display = 'none';
+
+        // 1. Validar si el estudiante existe y el PIN coincide
+        const estudiante = baseDatos.estudiantes.find(e => e.documento === docInput && e.pin === pinInput);
+
+        if (estudiante) {
+            // 2. Si es correcto, buscar sus notas
+            const notasAlumno = baseDatos.notas.filter(n => n.documento === docInput);
+            
+            // 3. Mostrar el nombre y grado
+            studentTitle.innerHTML = `👦 ${estudiante.nombre} <br><span style="font-size:13px; color:#6b7280;">Grado: ${estudiante.grado}</span>`;
+            
+            // 4. Limpiar y llenar la lista de notas
+            gradesList.innerHTML = '';
+            
+            if (notasAlumno.length === 0) {
+                gradesList.innerHTML = '<p style="color:#6b7280; font-size:14px;">Aún no tienes notas registradas este periodo.</p>';
+            } else {
+                notasAlumno.forEach(n => {
+                    gradesList.innerHTML += `
+                        <div class="grade-item">
+                            <div>
+                                <strong style="font-size:14px;">${n.materia}</strong><br>
+                                <span style="font-size:11px; color:#9ca3af;">${n.periodo}</span>
+                            </div>
+                            <div class="grade-value">${n.nota}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Cambiar de pantalla
+            loginForm.style.display = 'none';
+            resultsDiv.style.display = 'block';
+
+        } else {
+            // Mostrar error si fallan las credenciales
+            errorDiv.style.display = 'block';
+        }
+    }
+
+    function logout() {
+        // Resetear el formulario y volver al inicio
+        document.getElementById('documento').value = '';
+        document.getElementById('pin').value = '';
+        document.getElementById('login-form').style.display = 'block';
+        document.getElementById('results').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>
